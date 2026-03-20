@@ -7,17 +7,18 @@ import (
 	"strings"
 )
 
-// Config holds the command line configuration
+const Version = "v1.2"
+
 type Config struct {
-	Expression  string // -e expression for renaming
-	Suffix      string // -s new suffix
-	Replace     bool   // -x flag set
-	ReplaceOld  string // -x old string
-	ReplaceNew  string // -x new string
-	Yes         bool   // -y skip confirmation
-	Recursive   bool   // -r recursive
-	StartNum    int    // -b starting number for increment
-	Directory   string // target directory
+	Expression string
+	Suffix     string
+	Replace    bool
+	ReplaceOld string
+	ReplaceNew string
+	Yes        bool
+	Recursive  bool
+	StartNum   int
+	Directory  string
 }
 
 // ParseFlags parses command line arguments
@@ -35,10 +36,9 @@ func ParseFlags() (*Config, error) {
 	flag.StringVar(&replaceOld, "x_old", "", "String to replace (internal)")
 	flag.StringVar(&replaceNew, "x_new", "", "Replacement string (internal)")
 
-	// Custom usage message
 	flag.Usage = func() {
+		fmt.Fprintf(os.Stderr, "batname %s - A CLI tool for batch renaming files.\n\n", Version)
 		fmt.Fprintf(os.Stderr, "Usage: batname [options] <directory>\n\n")
-		fmt.Fprintf(os.Stderr, "A CLI tool for batch renaming files.\n\n")
 		fmt.Fprintf(os.Stderr, "Options:\n")
 		fmt.Fprintf(os.Stderr, "  -e <expr>    Expression for renaming (e.g., \"file-{000}\")\n")
 		fmt.Fprintf(os.Stderr, "  -s <suffix>  Change file extension\n")
