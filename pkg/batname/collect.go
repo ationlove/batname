@@ -4,21 +4,21 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
+	"unicode"
 )
 
-// FileInfo represents a file to be renamed
 type FileInfo struct {
-	Path     string // Full path to the file
-	Dir      string // Directory containing the file
-	Name     string // File name without extension
-	Ext      string // File extension (including dot)
-	NewPath  string // New full path after rename
-	NewName  string // New file name without extension
-	NewExt   string // New file extension
-	Conflict int    // Conflict counter (0 means no conflict)
+	Path     string
+	Dir      string
+	Name     string
+	Ext      string
+	NewPath  string
+	NewName  string
+	NewExt   string
+	Conflict int
 }
 
-// CollectFiles collects files from the target directory
 func CollectFiles(config *Config) ([]string, error) {
 	var files []string
 
@@ -54,13 +54,13 @@ func CollectFiles(config *Config) ([]string, error) {
 		return nil, err
 	}
 
-	// Sort files for consistent ordering
-	sort.Strings(files)
+	sort.Slice(files, func(i, j int) bool {
+		return naturalLess(files[i], files[j])
+	})
 
 	return files, nil
 }
 
-// GroupFilesByDir groups files by their parent directory
 func GroupFilesByDir(files []string) map[string][]string {
 	groups := make(map[string][]string)
 	for _, file := range files {
@@ -68,10 +68,57 @@ func GroupFilesByDir(files []string) map[string][]string {
 		groups[dir] = append(groups[dir], file)
 	}
 
-	// Sort files within each group
 	for dir := range groups {
-		sort.Strings(groups[dir])
+		sort.Slice(groups[dir], func(i, j int) bool {
+			return naturalLess(groups[dir][i], groups[dir][j])
+		})
 	}
 
 	return groups
+}
+
+func naturalLess(a, b string) bool {
+	i, j := 0, 0
+	for i < len(a) && j < len(b) {
+		charA, charB := rune(a[i]), rune(b[j])
+
+		if unicode.IsDigit(charA) && unicode.IsDigit(charB) {
+			numA, nextA := extractNumber(a[i:])
+			numB, nextB := extractNumber(b[j:])
+			if numA != numB {
+				return numA < numB
+			}
+			i += nextA
+			j += nextB
+			continue
+		}
+
+		if unicode.IsDigit(charA) {
+			return true
+		}
+		if unicode.IsDigit(charB) {
+			return false
+		}
+
+		ra, rb := strings.ToLower(string(charA)), strings.ToLower(string(charB))
+		if ra != rb {
+			return ra < rb
+		}
+		i++
+		j++
+	}
+
+	return len(a) < len(b)
+}
+
+func extractNumber(s string) (int, int) {
+	i := 0
+	for i < len(s) && unicode.IsDigit(rune(s[i])) {
+		i++
+	}
+	num := 0
+	for _, c := range s[:i] {
+		num = num*10 + int(c-'0')
+	}
+	return num, i
 }
